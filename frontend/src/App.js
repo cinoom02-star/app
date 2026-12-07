@@ -1,57 +1,48 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "./components/ui/sonner";
+import Layout from "./components/Layout";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Command from "./pages/Command";
+import Jobs from "./pages/Jobs";
+import JobDetail from "./pages/JobDetail";
+import Agents from "./pages/Agents";
+import PrintifyPage from "./pages/Printify";
+import Templates from "./pages/Templates";
+import Pricing from "./pages/Pricing";
+import Marketing from "./pages/Marketing";
+import DataPage from "./pages/Data";
+import Connections from "./pages/Connections";
+import Logs from "./pages/Logs";
+import Roadmap from "./pages/Roadmap";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const Guard = ({ children }) => (localStorage.getItem("kzly_token") ? children : <Navigate to="/giris" replace />);
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+if (localStorage.getItem("kzly_theme") !== "light") document.documentElement.classList.add("dark");
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+export default function App() {
   return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <BrowserRouter>
+      <Toaster richColors position="top-right" />
+      <Routes>
+        <Route path="/giris" element={<Login />} />
+        <Route element={<Guard><Layout /></Guard>}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/komut" element={<Command />} />
+          <Route path="/gorevler" element={<Jobs />} />
+          <Route path="/gorevler/:id" element={<JobDetail />} />
+          <Route path="/ajanlar" element={<Agents />} />
+          <Route path="/printify" element={<PrintifyPage />} />
+          <Route path="/sablonlar" element={<Templates />} />
+          <Route path="/kar" element={<Pricing />} />
+          <Route path="/pazarlama" element={<Marketing />} />
+          <Route path="/veri" element={<DataPage />} />
+          <Route path="/baglantilar" element={<Connections />} />
+          <Route path="/loglar" element={<Logs />} />
+          <Route path="/yol-haritasi" element={<Roadmap />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
-
-export default App;
