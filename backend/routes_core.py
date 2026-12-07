@@ -81,6 +81,22 @@ def me(user=Depends(current_admin)):
     return {"email": user.email}
 
 
+class CredChange(BaseModel):
+    current_password: str
+    email: EmailStr
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+@router.put("/auth/credentials")
+def change_credentials(body: CredChange, db=Depends(get_db), user=Depends(current_admin)):
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(400, "Mevcut parola hatalı")
+    user.email, user.password_hash = body.email.lower(), hash_password(body.new_password)
+    audit(db, "admin_credentials_changed", user.email)
+    db.commit()
+    return {"email": user.email}
+
+
 @router.get("/settings")
 def settings(db=Depends(get_db), _=Depends(current_admin)):
     vals = {k: get_setting(db, k) for k in PUBLIC_SETTINGS}

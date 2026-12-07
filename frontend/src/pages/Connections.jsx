@@ -39,6 +39,23 @@ const Toggle = ({ k, label, vals, onSave }) => (
     <Switch data-testid={`toggle-${k}`} checked={vals[k] === "true"} onCheckedChange={(c) => onSave({ [k]: c ? "true" : "false" })} /></label>
 );
 
+const Account = () => {
+  const [f, setF] = useState({ current_password: "", email: "", new_password: "" });
+  useEffect(() => { api.get("/auth/me").then((r) => setF((x) => ({ ...x, email: r.data.email }))); }, []);
+  const save = () => api.put("/auth/credentials", f).then(() => { toast.success("Giriş bilgileri güncellendi"); setF({ ...f, current_password: "", new_password: "" }); }).catch((e) => toast.error(errMsg(e)));
+  return (
+    <Section title="Yönetici hesabı" testId="account-section">
+      <div className="grid gap-3 md:grid-cols-4">
+        <Input data-testid="account-email-input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="E-posta" />
+        <Input data-testid="account-current-password" type="password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} placeholder="Mevcut parola" />
+        <Input data-testid="account-new-password" type="password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} placeholder="Yeni parola (min 8)" />
+        <Button data-testid="account-save-btn" onClick={save} disabled={!f.current_password || f.new_password.length < 8}>Güncelle</Button>
+      </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">Parolayı unutursan sunucuda: <code>python reset_admin.py eposta parola</code></p>
+    </Section>
+  );
+};
+
 export default function Connections() {
   const [data, setData] = useState(null);
   const [models, setModels] = useState(null);
@@ -60,6 +77,7 @@ export default function Connections() {
   return (
     <div className="space-y-6">
       <PageHeader title="Bağlantılar & Bütçe" sub="Tüm anahtarlar sunucuda şifreli (Fernet) saklanır, tarayıcıya ve loglara asla gönderilmez. Ücretli servisler varsayılan olarak kapalıdır." />
+      <Account />
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Printify" testId="conn-printify" right={<Pill ok={!!v.printify_verified_at}>{v.printify_verified_at ? "doğrulandı" : "bağlı değil"}</Pill>}>
           <div className="space-y-3">
