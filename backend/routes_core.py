@@ -137,6 +137,9 @@ def update_secret(body: SecretBody, db=Depends(get_db), _=Depends(current_admin)
     if body.key not in SECRET_KEYS:
         raise HTTPException(400, "Bilinmeyen anahtar")
     set_setting(db, body.key, (body.value or "").strip() or None, secret=True)
+    if body.key == "printify_token":
+        set_setting(db, "printify_last_error", None, secret=False)
+        set_setting(db, "printify_verified_at", None, secret=False)
     audit(db, "secret_updated", f"{body.key} {'kaydedildi' if body.value else 'silindi'}")
     db.commit()
     return {"ok": True}
@@ -320,6 +323,8 @@ async def import_csv(kind: str = Form(...), file: UploadFile = File(...), db=Dep
             date, key = "", str(data["keyword"] or "")
         if not any(v not in (None, "") for v in data.values()):
             continue
+        if key:
+            db.query(MetricRecord).filter_by(kind=kind, key=key[:200]).delete()
         db.add(MetricRecord(source=f"csv:{file.filename[:80]}", kind=kind, date=date[:20], key=key[:200], data=data))
         n += 1
     if kind == "etsy_orders":

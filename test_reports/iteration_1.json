@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the login fix, the new credential-change feature and a smoke run of the app. Backend: the new test_auth_credentials.py passed 4/4 (PUT /api/auth/credentials gives 401 without a token, 400 'Mevcut parola hatalı', 422 when the new password is too short, and a change-then-restore round trip). The existing regression suite test_kzly_api.py passed 30/30 (5 job tests skipped to avoid creating extra jobs), and tests/test_pipeline.py passed 8/8. Frontend: login with admin@kzlystore.com works and lands on Ana Panel. A wrong password shows the toast 'E-posta veya parola hatalı'. On the Yönetici hesabı card the email is pre-filled, the save button starts disabled, a wrong current password shows 'Mevcut parola hatalı', and a correct change shows 'Giriş bilgileri güncellendi' and clears the fields. Credentials were then RESTORED to admin@kzlystore.com / KzlyAdmin2026! and a fresh login was checked. All 12 sidebar pages render with the right h1 and no page errors. The theme toggle switches dark/light. The Kâr Merkezi calculator returns a full breakdown. One /komut job became paused with the expected 'Hiçbir AI sağlayıcısı yapılandırılmamış...' error; it was then cancelled and deleted.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/imports/csv", "issue": "Importing the same CSV twice adds every row again (no dedupe on kind+key/date), which doubles the dashboard metrics. The regression suite imports TEST_stats.csv on every run, so the dashboard showed Ziyaret 50 / Gösterim 240 made of test data. I deleted the rows my run created (ids 4-6). Rows 1-3 (csv:TEST_stats.csv, csv:TEST_kw.csv) from an earlier run are still there, so the user's dashboard shows fake metrics (Ziyaret 25, Gösterim 120, Favori 5)."},
+      {"endpoint": "POST /api/auth/login", "issue": "Creds requires a password of at least 8 characters, so a short wrong password returns 422 instead of the Turkish 401 message. The UI's minLength limits this. Failed-login rate limiting is per IP and kept in memory (it resets on restart, and the IP may be shared behind ingress)."},
+      {"endpoint": "PUT /api/auth/credentials", "issue": "Tokens issued before a password change stay valid (no token revocation). Acceptable for a single-owner app, but worth noting."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/baglantilar Printify card", "issues": ["Shows the stale 'Printify token geçersiz veya süresi dolmuş (401).' left behind by regression tests that verify a fake token; the user may read it as a real error. Consider clearing printify_last_error when the token is deleted."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auth_credentials.py", "/app/backend/tests/test_kzly_api.py", "/app/test_reports/pytest/pytest_auth_credentials.xml", "/app/test_reports/pytest/pytest_regression.xml"],
+  "action_items": [
+    "Remove the leftover test data: metric_records ids 1-3 (source csv:TEST_*) and job id 1 ('TEST_ ...', cancelled). There is no API to delete them.",
+    "Dedupe CSV imports (upsert on kind+key) so repeated imports do not inflate metrics.",
+    "Clear printify_last_error when the Printify token is removed.",
+    "Make test_kzly_api.py clean up its CSV imports, or skip the import test, so it stops polluting real dashboard data."
+  ],
+  "critical_code_review_comments": [
+    "change_credentials does not check whether the new email is already in use. This is fine while there is a single admin.",
+    "Account component: the api.get('/auth/me') call has no catch.",
+    "No delete endpoints for jobs or imports, so test or mistaken data cannot be removed from the UI."
+  ],
+  "updated_files": ["/app/backend/tests/test_auth_credentials.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None left behind. I deleted the job and the 3 CSV metric rows my run created, by id. Credentials are restored to admin@kzlystore.com / KzlyAdmin2026! (login checked by UI and API).",
+  "test_credentials": "admin@kzlystore.com / KzlyAdmin2026! (restored and verified)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the backend suites with -n 0. test_kzly_api.py creates a job and imports TEST CSVs that cannot be deleted through the API; delete them by id afterwards. test_auth_credentials.py always restores the admin credentials in a finally block."
+}
